@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ChgCtl</title>
+<style>
+:root{
+  --shadow:0 8px 28px rgba(0,0,0,.14);
+  --hdr:#ffffffee;
+  --bg:#f2f2f6;--card:#fff;--tx:#1a1a1e;--tx2:#8a8a96;--line:#ececf0;
+  --acc:#3478f6;--accd:#2b66d9;--tag:#e5eefe;--tagtx:#2b66d9;--accbg:#e8f0fe99;
+  --warn:#e64340;--hot:#e07c3c;--cold:#4a90d9;
+  --sw-bg:#e4e4ea;--slide:#fff;--nav:#ffffffee;--trk:#dcdce4;--hcell:#f6f6f9;
+}
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0d0d11;--card:#1b1b21;--tx:#f1f1f5;--tx2:#8a8a96;--line:#282830;
+    --acc:#4a8cff;--accd:#3a76e0;--tag:#16233d;--tagtx:#6aa5ff;--accbg:#1a274099;
+    --warn:#ff6b66;--hot:#f09a60;--cold:#6ab0f0;
+    --sw-bg:#34343e;--slide:#fff;--nav:#26262ef2;--hdr:#15151be0;--hcell:#141419;--trk:#2a303b;--shadow:0 10px 34px rgba(0,0,0,.5);}
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--selbg,#3478f62e)}
+input,button{user-select:none;-webkit-user-select:none}
+html{-webkit-overflow-scrolling:touch;font-family:-apple-system,"MiSans","HarmonyOS Sans SC","PingFang SC",sans-serif;background:var(--bg)}
+body{color:var(--tx);padding-bottom:calc(96px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+header{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;
+  padding:calc(14px + env(safe-area-inset-top)) 18px 24px;background:none}
+header::before{content:"";position:absolute;inset:0;z-index:0;background:var(--hdr);transition:background-color .4s ease;
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+  -webkit-mask-image:linear-gradient(to bottom,#000 62%,transparent);
+  mask-image:linear-gradient(to bottom,#000 62%,transparent)}
+header>*{position:relative;z-index:1}
+header .t{font-size:22px;font-weight:700;letter-spacing:.3px}
+header .s{font-size:11.5px;color:var(--tx2);margin-top:3px;max-width:78vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mtag{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--tag);color:var(--tagtx);font-weight:600;
+  transition:background .2s,color .2s}
+.mtag.err{background:#fdeceb;color:var(--warn)}
+.page{display:none;padding:0 12px 24px}
+.page.on{display:block;animation:fin .26s cubic-bezier(.22,1,.36,1)}
+@keyframes fin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:18px;margin-bottom:14px;overflow:hidden;
+  contain:layout style;transition:background-color .4s ease,box-shadow .4s ease}
+.page.on .card{animation:cardin .3s cubic-bezier(.22,1,.36,1) backwards}
+.page.on .card:nth-child(2){animation-delay:.06s}
+.page.on .card:nth-child(3){animation-delay:.11s}
+@keyframes cardin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.chead{display:flex;align-items:center;gap:8px;padding:16px 16px 6px;font-size:13px;font-weight:600;color:var(--tx2)}
+.row{display:flex;align-items:center;justify-content:space-between;padding:15px 16px 13px;min-height:56px}
+.row+.row{border-top:.5px solid var(--line)}
+.row.tap{cursor:pointer;-webkit-user-select:none;user-select:none;transition:background-color .22s ease}
+.row.tap:active{background-color:var(--hcell)}
+.row .tx{flex:1;padding-right:14px}
+.row .n{font-size:15px;font-weight:500}
+.row .d{font-size:12px;color:var(--tx2);margin-top:3px;line-height:1.45}
+.note{font-size:11.5px;color:var(--tx2);padding:12px 16px 14px;line-height:1.5}
+.row+.note{padding-top:0}.row:has(+.note){padding-bottom:0}
+.fld{padding:13px 16px 15px}
+.fld+.fld,.fld+.row,.row+.fld{border-top:.5px solid var(--line)}
+.fld .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--tx2);margin-bottom:10px}
+.fld .val{font-weight:600;color:var(--tx)}
+.sw{position:relative;width:50px;height:29px;flex-shrink:0}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;z-index:2;margin:0}
+.sw .tr{position:absolute;inset:0;border-radius:99px;background:var(--sw-bg);transition:background .25s cubic-bezier(.4,0,.2,1)}
+.sw .tr::after{content:"";position:absolute;top:2.5px;left:2.5px;width:24px;height:24px;border-radius:50%;
+  background:var(--slide);box-shadow:0 2px 5px rgba(0,0,0,.22);
+  transition:transform .26s cubic-bezier(.25,.46,.45,.94);will-change:transform}
+.sw input:checked+.tr{background:var(--acc)}
+.sw input:checked+.tr::after{transform:translateX(21px)}
+.sld{position:relative;height:44px;contain:layout style}
+.sld input[type=range]{opacity:0;position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;cursor:pointer}
+.sld input:focus{outline:none}
+.sld input:disabled + .sld-v{opacity:.35}
+.sld.off .sld-f{background-color:var(--tx2);opacity:.28}
+.sld.off .sld-k{filter:grayscale(1);opacity:.55}
+.sld.off .sld-f,.sld.off .sld-k{transition:background-color .4s ease,opacity .4s ease,filter .4s ease}
+.boxAnim{display:grid;grid-template-rows:0fr;overflow:hidden;contain:layout style;
+  transition:grid-template-rows .2s cubic-bezier(.3,.75,.3,1)}
+.boxAnim:not(.open){transition:grid-template-rows .18s cubic-bezier(.22,.61,.36,1)}
+.boxAnim.open{grid-template-rows:1fr}
+.boxAnim>.boxWrap{overflow:hidden;min-height:0;contain:layout style;
+  transform:translateY(-8px);opacity:0;
+  transition:opacity .22s cubic-bezier(.25,.46,.45,.94),transform .22s cubic-bezier(.25,.46,.45,.94)}
+.boxAnim.open>.boxWrap{transform:none;opacity:1}
+.boxAnim:not(.open)>.boxWrap{opacity:0;transform:translateY(-4px);
+  transition-duration:.14s,.14s}
+.sld-v{position:absolute;inset:0;z-index:1;pointer-events:none;display:flex;align-items:center}
+.sld-t{position:absolute;left:0;right:0;height:30px;border-radius:15px;background:var(--trk,var(--sw-bg));
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.07);
+  transition:background-color .4s ease,filter .2s ease}
+.sld-f{position:absolute;left:0;height:30px;border-radius:15px;background-color:var(--acc);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 58%);
+  transition:width .3s cubic-bezier(.22,1,.36,1),background-color .4s ease}
+.sld.on .sld-f{transition:none}
+.sld-k{position:absolute;top:50%;left:0;width:26px;height:26px;border-radius:50%;background:var(--slide);
+  box-shadow:0 1px 2px rgba(0,0,0,.18),0 2px 7px rgba(0,0,0,.11),inset 0 0 0 .5px rgba(0,0,0,.05);
+  transform:translate(var(--kx,0px),-50%);will-change:transform;
+  transition:transform .22s cubic-bezier(.25,.1,.25,1),box-shadow .26s ease}
+.sld.on .sld-k{box-shadow:0 1px 2px rgba(0,0,0,.18),0 0 0 6px var(--accbg),0 2px 8px rgba(0,0,0,.13);transform:translate(var(--kx,0px),-50%) scale(1.05)}
+.sld.dragging .sld-k,.sld:has(input.dragging) .sld-k{transition:box-shadow .26s ease}
+.sld.on .sld-t{filter:brightness(.97)}
+.seg{position:relative;display:flex;background:var(--sw-bg);border-radius:12px;padding:3px;margin:2px 16px 14px;
+  transition:background-color .4s ease}
+.seg-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);
+  background:var(--card);border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.13),0 1px 8px rgba(0,0,0,.06);
+  transform:translateX(calc(var(--i,0) * 100%));pointer-events:none;
+  transition:transform .26s cubic-bezier(.25,.46,.45,.94),background-color .4s ease}
+@media(prefers-color-scheme:dark){.seg-thumb{box-shadow:0 1px 3px rgba(0,0,0,.42),0 1px 8px rgba(0,0,0,.24)}}
+.seg button{position:relative;z-index:1;flex:1;border:0;background:none;padding:8px 0;border-radius:9px;font-size:13px;
+  color:var(--tx2);font-weight:500;font-family:inherit;
+  transition:color .26s ease,transform .15s ease}
+.seg button:active{transform:scale(.965)}
+.seg button.on{color:var(--tx);font-weight:600}
+.seg button:focus:not(:focus-visible){outline:none}
+#appPkg{transition:box-shadow .2s ease,background-color .4s ease}
+#appPkg:focus,#appPkg:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accbg)}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.hcell{background:var(--hcell);border-radius:14px;padding:13px 14px;
+  transition:background-color .4s ease}
+.hcell .k{font-size:11.5px;color:var(--tx2)}
+.hcell .v{font-size:24px;font-weight:700;margin-top:5px;font-variant-numeric:tabular-nums;transition:color .3s ease}
+.hcell .v small{font-size:12px;font-weight:500;color:var(--tx2);margin-left:2px}
+.hcell.wide{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between}
+.hcell.wide .v{font-size:34px}
+.kv{display:flex;justify-content:space-between;padding:10.5px 16px;font-size:13.5px}
+.kv+.kv{border-top:.5px solid var(--line)}
+.kv b{font-weight:500;font-variant-numeric:tabular-nums}
+.kv .mtag{flex-shrink:0;font-weight:600}
+.kv span{color:var(--tx2)}
+.c-cold{color:var(--cold)}.c-warm{color:var(--hot)}.c-hot{color:var(--warn)}
+.btn{display:block;width:calc(100% - 40px);margin:4px 20px 14px;padding:12px 0;border:0;border-radius:13px;
+  background:var(--acc);color:#fff;font-size:15px;font-weight:600;font-family:inherit}
+.btn{transition:transform .15s ease,background-color .18s ease,box-shadow .22s ease}
+.btn:active{background:var(--accd);transform:scale(.97);box-shadow:0 2px 12px var(--btnshadow,rgba(52,120,246,.32))}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px) scale(.92);
+  background:var(--card);color:var(--tx);font-size:13.5px;font-weight:500;padding:12px 22px;border-radius:16px;opacity:0;
+  box-shadow:var(--shadow),0 0 0 .5px var(--line);
+  transition:transform .32s cubic-bezier(.34,1.3,.44,1),opacity .28s;pointer-events:none;max-width:82vw;
+  text-align:center;line-height:1.45;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;z-index:99}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+#toast.err{color:var(--warn)}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+  z-index:9;background:var(--nav);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  border:.5px solid var(--line);display:flex;padding:6px 8px;border-radius:24px;
+  box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+nav button{flex:1;border:0;background:none;font-family:inherit;font-size:10.5px;border-radius:17px;
+  padding:7px 14px 6px;min-width:64px;color:var(--tx2);display:flex;flex-direction:column;
+  align-items:center;gap:2px;
+  transition:color .26s ease,background-color .26s ease,transform .18s ease}
+nav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform .22s ease}
+nav button:active{transform:scale(.92)}
+nav button.on{color:var(--acc);font-weight:600;background:var(--accbg)}
+nav button.on svg{transform:translateY(-1px) scale(1.06)}
+:root{--bg:#f3f5f9;--tx2:#707987;--line:#edf0f5;--shadow:0 8px 26px rgba(35,57,92,.10)}
+.page{padding:2px 16px 26px}.card{border-radius:22px;margin-bottom:18px}
+.chead{padding:18px 20px 8px;font-size:12px;letter-spacing:.6px}
+.row{padding:16px 20px 14px;min-height:60px}.row .d{line-height:1.6;margin-top:5px}
+.fld{padding:16px 20px 18px}.fld .lab{align-items:center;gap:12px;margin-bottom:8px;line-height:1.5}
+.fld .val{flex-shrink:0;font-size:17px;color:var(--acc);font-variant-numeric:tabular-nums}
+.val small{font-size:11px;margin-left:4px;font-weight:500;color:var(--tx2)}
+.note{padding:12px 20px 15px;line-height:1.6}.row+.note{padding-top:0}.row:has(+.note){padding-bottom:0}.kv{padding:13px 20px;gap:16px;line-height:1.5}
+.kv b{text-align:right;overflow-wrap:anywhere}.hero{padding:12px;gap:10px}
+.hcell{padding:17px 16px;border-radius:17px}.hcell .v{font-size:27px;letter-spacing:-.6px}
+.hcell.wide{padding:20px 16px}.hcell.wide .v{font-size:38px}
+input[type=range]{height:44px;cursor:pointer;touch-action:pan-y}
+.sw{height:44px;width:50px}.sw .tr{top:7.5px;bottom:7.5px}
+.seg{margin:6px 20px 16px;padding:4px;border-radius:14px}.seg button{min-height:44px;border-radius:11px}
+.btn{min-height:46px;border-radius:15px}.row button.btn{min-height:44px}
+button,input{font-family:inherit}button:disabled,input:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.sw input:focus-visible+.tr{outline:2px solid var(--acc);outline-offset:3px}
+#syncBar{margin:0 16px 16px;padding:10px 14px;border-radius:14px;background:var(--tag);color:var(--tagtx);display:flex;align-items:center;gap:12px;font-size:12px;line-height:1.5}
+#syncText{flex:1}#syncBar.error{background:var(--card);color:var(--warn)}
+#syncBar button{border:0;background:transparent;color:inherit;min-height:44px;padding:0 10px;font-weight:600}
+#tseg[aria-busy=true]{opacity:.7;pointer-events:none}
+@media(prefers-color-scheme:dark){:root{--bg:#101217;--card:#1b1f27;--hcell:#151920;--tx2:#a0a8b7;--line:#2a303b;--sw-bg:#343b48;--trk:#2a303b;--shadow:0 8px 28px #0005}.mtag.err{background:#402526}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div><div class="t">ChgCtl</div><div class="s" id="hSub">--</div></div>
+  <span class="mtag" id="hTag">--</span>
+</header>
+<div id="syncBar" role="status" aria-live="polite" style="display:none"><span id="syncText"></span><button id="bRetry" onclick="retrySync()" hidden>重试</button></div>
+
+<div class="page on" id="pg0">
+  <div class="card"><div class="hero">
+    <div class="hcell wide"><div class="k">充电功率</div><div class="v" id="wV">--<small>W</small></div></div>
+    <div class="hcell"><div class="k">电池电流</div><div class="v" id="iV">--</div></div>
+    <div class="hcell"><div class="k">电池电压</div><div class="v" id="vV">--</div></div>
+    <div class="hcell"><div class="k" id="tempSource">电池温度</div><div class="v" id="tV">--</div></div>
+    <div class="hcell"><div class="k">电量</div><div class="v" id="sV">--<small>%</small></div></div>
+  </div></div>
+  <div class="card">
+    <div class="chead">电池</div>
+    <div class="kv"><span>电芯真温 · 系统上报值</span><b id="kTemp">--</b></div>
+    <div class="kv"><span>真实循环 · 伪装值</span><b id="kCyc">--</b></div>
+    <div class="kv"><span>健康度 SOH</span><b id="kSoh">--</b></div>
+    <div class="kv"><span>剩余 / 满充容量</span><b id="kCap">--</b></div>
+    <div class="kv"><span>内阻 DCIR</span><b id="kDcir">--</b></div>
+  </div>
+  <div class="card">
+    <div class="chead">改写计数</div>
+    <div class="kv"><span>温度改写</span><b id="kTrw">--</b></div>
+    <div class="kv"><span>循环改写</span><b id="kCrw">--</b></div>
+    <div class="kv"><span>温控拦截</span><b id="kTig">--</b></div>
+    <div class="kv"><span>恒流拦截</span><b id="kTap">--</b></div>
+  </div>
+</div>
+
+<div class="page" id="pg1">
+  <div class="card">
+    <div class="chead">阶梯充电</div>
+    <div class="row"><div class="tx"><div class="n">阶梯表拉平</div><div class="d" id="dFlat">--</div></div>
+      <label class="sw"><input type="checkbox" id="swFlat" onchange="tg('flatten_step',this.checked)"><span class="tr"></span></label></div>
+    <div class="row"><div class="tx"><div class="n">直充恒流</div><div class="d" id="dTap">--</div></div>
+      <label class="sw"><input type="checkbox" id="swTap" onchange="tg('pdm_taper',this.checked)"><span class="tr"></span></label></div>
+    <div class="fld"><div class="lab"><span>拉平 FCC</span><span class="val" id="fccV">默认<small>17300mA</small></span></div>
+      <input type="range" id="fcc" min="0" max="22000" step="100" value="0"></div>
+    <div class="fld"><div class="lab"><span>启动加速 · 1 = 原厂</span><span class="val" id="ptbV">1×</span></div>
+      <input type="range" id="ptb" min="1" max="8" step="1" value="1"></div>
+      <div class="note" id="nStep">--</div>
+  </div>
+
+  <div class="card">
+    <div class="chead">电压调节</div>
+    <div class="row"><div class="tx"><div class="n">启用调节</div><div class="d">开启后电压保持到设定值并自动放宽过压报警线，防止贴线掉直充</div></div>
+      <label class="sw"><input type="checkbox" id="swSwcv" onchange="tgSwcv(this.checked)"><span class="tr"></span></label></div>
+    <div id="swmBox" class="boxAnim">
+      <div class="fld"><div class="lab"><span>软恒压调节</span><span class="val" id="swmV">4450<small>mV</small></span></div>
+        <input type="range" id="swm" min="4200" max="4500" step="10" value="4450"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="chead">电流控制</div>
+  <div class="row"><div class="tx"><div class="n">启用控制</div><div class="d" id="dGate">关闭后按电流上限运行</div></div>
+    <label class="sw"><input type="checkbox" id="swGate" onchange="tgGate(this.checked)"><span class="tr"></span></label></div>
+  <div id="gateBox" class="boxAnim">
+  <div class="fld"><div class="lab"><span>电流上限</span><span class="val" id="pdmFV">默认<small>17300mA</small></span></div>
+      <input type="range" id="pdmF" min="0" max="22000" step="100" value="0"></div>
+  <div class="fld"><div class="lab"><span>亮屏目标</span><span class="val" id="tgtOnV">45.0<small>°C</small></span></div>
+      <input type="range" id="tgtOn" min="350" max="550" step="10" value="450"></div>
+  <div class="fld"><div class="lab"><span>息屏目标</span><span class="val" id="tgtOffV">48.0<small>°C</small></span></div>
+      <input type="range" id="tgtOff" min="350" max="550" step="10" value="480"></div>
+  <div class="fld"><div class="lab"><span>应用规则 · 前台命中优先</span><span class="val" id="appCnt">0<small>条</small></span></div>
+      <div id="appList"></div></div>
+  </div>
+  <div class="row tap" id="appAddRow" role="button" tabindex="0" aria-expanded="false"
+       aria-controls="appAddBox" onclick="tgAppAdd()"
+       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();tgAppAdd()}"><div class="tx"><div class="n">添加应用</div><div class="d">包名 + 温度，前台时用此温度</div></div>
+      <span id="appAddArrow" style="color:var(--tx2);font-size:13px;transition:transform .3s cubic-bezier(.22,1,.36,1)">▾</span></div>
+  <div id="appAddBox" role="region" aria-label="添加应用规则" class="boxAnim">
+  <div class="fld"><div class="lab"><span>应用包名</span></div>
+      <input id="appPkg" type="text" placeholder="com.example.app" style="width:100%;padding:9px 12px;border-radius:10px;border:.5px solid var(--line);background:var(--sw-bg);color:var(--tx);font-size:14px;font-family:inherit"></div>
+  <div class="fld"><div class="lab"><span>该应用目标</span><span class="val" id="appTv">45.0<small>°C</small></span></div>
+      <input type="range" id="appT" min="350" max="550" step="5" value="450"></div>
+  <button class="btn" id="bApp" onclick="addApp()">添加规则</button>
+  </div>
+  </div>
+</div>
+
+<div class="page" id="pg2">
+  <div class="card">
+    <div class="chead">温度伪装</div>
+    <div class="seg" id="tseg">
+      <div class="seg-thumb" aria-hidden="true"></div>
+      <button data-v="0">关闭</button><button data-v="1">钳制</button><button data-v="2">恒定</button>
+    </div>
+    <div class="fld" id="fCap"><div class="lab"><span>钳制上限 · 超过才伪装</span><span class="val" id="capV">42.0<small>°C</small></span></div>
+      <input type="range" id="cap" min="300" max="480" step="5" value="420"></div>
+    <div class="fld" id="fFloor"><div class="lab"><span>钳制下限 · 低温防降速</span><span class="val" id="floorV">关</span></div>
+      <input type="range" id="floor" min="0" max="250" step="5" value="0"></div>
+    <div class="fld" id="fFixed" style="display:none"><div class="lab"><span>恒定显示值</span><span class="val" id="fixedV">34.0<small>°C</small></span></div>
+      <input type="range" id="fixed" min="200" max="400" step="5" value="340"></div>
+    <div class="row"><div class="tx"><div class="n">仅充电时伪装</div><div class="d">拔掉充电器自动还原真实温度</div></div>
+      <label class="sw"><input type="checkbox" id="swCOnly" onchange="tg('charge_only',this.checked)"><span class="tr"></span></label></div>
+    <div class="note">钳制模式超过上限才伪装，恒定模式始终显示设定值</div>
+  </div>
+  <div class="card">
+    <div class="chead">循环伪装</div>
+    <div class="row"><div class="tx"><div class="n">启用</div><div class="d" id="dCyc">--</div></div>
+      <label class="sw"><input type="checkbox" id="swCyc" onchange="tgCyc(this.checked)"><span class="tr"></span></label></div>
+  </div>
+</div>
+
+<div class="page" id="pg3">
+  <div class="card">
+    <div class="chead">充电策略</div>
+    <div class="row"><div class="tx"><div class="n">智能充电目标</div><div class="d" id="dScTui">--</div></div>
+      <label class="sw"><input type="checkbox" id="swScTui" onchange="tgScTui(this.checked)"><span class="tr"></span></label></div>
+    <div id="scTuiBox" class="boxAnim">
+      <div class="fld"><div class="lab"><span>目标电量</span><span class="val" id="scTuiV">80<small>%</small></span></div>
+        <input type="range" id="scTui" min="80" max="100" step="1" value="80"></div>
+      <div class="note">UI 电量达到目标后充电电流降至缓充档（原厂 80）</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="chead">驱动层</div>
+    <div class="row"><div class="tx"><div class="n">温控引擎拦截</div><div class="d">charge_control_limit 读取返回 0</div></div>
+      <label class="sw"><input type="checkbox" id="swTign" onchange="tg('thermal_ignore',this.checked)"><span class="tr"></span></label></div>
+    <div class="row"><div class="tx"><div class="n">PD verified</div><div class="d">开启后充电时自动置位 PD 认证节点 usbpd_verifed，解锁第三方充电器 PPS 直充</div></div>
+      <label class="sw"><input type="checkbox" id="swPd" onchange="tgPd(this.checked)"><span class="tr"></span></label></div>
+    <div class="row"><div class="tx"><div class="n">21V APDO</div><div class="d">解锁 21V PPS</div></div>
+      <label class="sw"><input type="checkbox" id="sw21v" onchange="tg21v(this.checked)"><span class="tr"></span></label></div>
+  </div>
+  <div class="card">
+    <div class="chead">界面</div>
+    <div class="row"><div class="tx"><div class="n">壁纸取色</div><div class="d" id="dMonet">--</div></div>
+      <label class="sw"><input type="checkbox" id="swMonet" onchange="tgMonet(this.checked)"><span class="tr"></span></label></div>
+  </div>
+</div>
+
+<nav>
+  <button class="on" data-p="0" onclick="go(0,this)"><svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>主页</button>
+  <button data-p="1" onclick="go(1,this)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>充电</button>
+  <button data-p="2" onclick="go(2,this)"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 3.6 2.2 4.8.6.8.8 1.6.8 2.2h6c0-.6.2-1.4.8-2.2C16.8 12.6 18 11.2 18 9a6 6 0 0 0-6-6zM9.5 19h5M10.5 22h3"/></svg>温度</button>
+  <button data-p="3" onclick="go(3,this)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h.1a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>高级</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const MOD = '/data/adb/modules/chgctl';
+const $ = id => document.getElementById(id);
+
+let cbSeq = 0;
+function exec(cmd) {
+  return new Promise(resolve => {
+    if (typeof ksu === 'undefined' || !ksu || typeof ksu.exec !== 'function') {
+      resolve({ errno: -2, stdout: '', stderr: '无 KernelSU 环境' }); return;
+    }
+    const id = 'cb_' + (++cbSeq);
+    window[id] = (errno, stdout, stderr) => { resolve({ errno, stdout, stderr: stderr || '' }); delete window[id]; };
+    try { ksu.exec(cmd, '{}', id); }
+    catch (e) { delete window[id]; resolve({ errno: -3, stdout: '', stderr: 'exec 失败' }); }
+    setTimeout(() => { if (window[id]) { delete window[id]; resolve({ errno: -4, stdout: '', stderr: '超时' }); } }, 12000);
+  });
+}
+async function run(args) {
+  const r = await exec(MOD + '/chgctl ' + args);
+  if (r.errno !== 0) throw new Error(r.stderr || r.stdout || ('exit ' + r.errno));
+  return r.stdout;
+}
+const shellArg = v => "'" + String(v).replace(/'/g, "'\"'\"'") + "'";
+const validPackage = pkg => /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)+$/.test(pkg);
+let mutationQueue = Promise.resolve(), mutationPending = 0, mutationVersion = 0;
+let syncError = '', syncing = false;
+let _lastEnabled = null;
+function syncStatus() {
+  const message = syncError;
+  setTxt('syncText', message);
+  const sb = $('syncBar'), br = $('bRetry');
+  if (!sb || !br) return;
+  sb.style.display = message ? '' : 'none';
+  sb.className = syncError ? 'error' : '';
+  br.hidden = !syncError || !!mutationPending;
+  sb.setAttribute('aria-busy', String(!!mutationPending || syncing));
+    const enabled = !!(S && S.loaded === 'yes');
+  if (enabled === _lastEnabled) return;
+  _lastEnabled = enabled;
+  document.querySelectorAll('.page input, .page button').forEach(el => {
+    if (el.id === 'swMonet' || el.dataset.invalid === 'true') return;
+    el.disabled = !enabled;
+  });
+}
+function retrySync() {
+  syncError = ''; syncStatus();
+  return refresh(true);
+}
+function setParam(key, ...rest) {
+  const opts = (rest.length && typeof rest[rest.length - 1] === 'object' && !Array.isArray(rest[rest.length - 1]))
+    ? rest.pop() : null;
+  const values = rest;
+  if (!/^[a-z_0-9]+$/.test(key) || !values.length ||
+      values.some(v => !['string', 'number'].includes(typeof v) ||
+        (typeof v === 'number' && !Number.isFinite(v)))) {
+    return Promise.reject(new Error('参数格式不对'));
+  }
+  if (key === 'app_temp' && !validPackage(String(values[0]))) {
+    return Promise.reject(new Error('包名格式不对'));
+  }
+  mutationPending++;
+  mutationVersion++;
+  syncError = ''; syncStatus();
+  const task = mutationQueue.then(async () => {
+    try {
+      return await run(['set', key, ...values].map(shellArg).join(' '));
+    } catch (e) {
+      syncError = '修改失败：' + (e.message || e);
+      throw e;
+    } finally {
+      mutationPending--;
+      mutationVersion++;
+      syncStatus();
+                  const verAtSchedule = mutationVersion;
+      if (opts && opts.noRefresh) {
+        if (!mutationPending) setTimeout(() => { if (!mutationPending && mutationVersion === verAtSchedule) void refresh(true); }, 600);
+        return;
+      }
+      if (!mutationPending) { void refresh(true); setTimeout(() => { if (!mutationPending && mutationVersion === verAtSchedule) void refresh(true); }, 600); }
+    }
+  });
+  mutationQueue = task.catch(() => {});
+  return task;
+}
+
+function setBatch(...pairs) {
+  for (const [key] of pairs) {
+    if (!/^[a-z_0-9]+$/.test(key)) return Promise.reject(new Error('参数格式不对'));
+  }
+  mutationPending++;
+  mutationVersion++;
+  syncError = ''; syncStatus();
+  const task = mutationQueue.then(async () => {
+    try {
+      return await run(pairs.map(([k, ...vs]) => ['set', k, ...vs].map(shellArg).join(' ')).join(' && '));
+    } catch (e) {
+      syncError = '修改失败：' + (e.message || e);
+      throw e;
+    } finally {
+      mutationPending--;
+      mutationVersion++;
+      syncStatus();
+            const verAtSchedule = mutationVersion;
+      if (!mutationPending) { void refresh(true); setTimeout(() => { if (!mutationPending && mutationVersion === verAtSchedule) void refresh(true); }, 600); }
+    }
+  });
+  mutationQueue = task.catch(() => {});
+  return task;
+}
+
+let toastTimer = null;
+function toast(msg, err) {
+  const t = $('toast');
+  if (!t) return;
+  t.textContent = msg; t.className = err ? 'on err' : 'on';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 2200);
+}
+
+function go(p, btn) {
+    document.querySelectorAll('.page').forEach(el =>
+    el.classList.toggle('on', el.id === 'pg' + p));
+  document.querySelectorAll('nav button').forEach(b =>
+    b.classList.toggle('on', b === btn || (!btn && b.dataset.p === String(p))));
+    requestAnimationFrame(() => { if (S) render(); });
+}
+
+const _dc = {};
+function setSlider(id, v) {
+  if (dragging[id]) return;                const el = $(id);
+  if (!el) return;
+  const wrap = el.closest('.sld');
+    const host = wrap && typeof wrap.closest === 'function' ? wrap.closest('.boxAnim') : null;
+  if (host && host._animUntil && Date.now() < host._animUntil + 250) return;
+    const visible = !!(wrap && wrap.clientWidth > 0);
+  if (Number(el.value) === Number(v)) { if (visible) paintSlider(el); return; }
+  el.value = v;
+  if (visible) paintSlider(el);
+}
+function paintSlider(el) {
+  const wrap = el.closest('.sld');
+  if (!wrap) return;
+  const w = wrap.clientWidth;
+  const frac = (el.value - el.min) / ((el.max - el.min) || 1);
+  if (!w) return;
+  const fill = wrap.querySelector('.sld-f');
+  const knob = wrap.querySelector('.sld-k');
+  if (!fill || !knob) return;
+    const x = 15 + frac * Math.max(w - 30, 0);
+    fill.style.width = (frac <= 0 ? 0 : Math.min(x + 15, w)) + 'px';
+      knob.style.setProperty('--kx', (x - 13) + 'px');
+}
+function setHTML(id, h) { if (Object.keys(sliderIds).some(key => sliderIds[key] === id && dragging[key])) return; if (_dc[id] === h) return; const el = $(id); if (!el) { console.warn('setHTML: #' + id + ' 缺失'); return; } _dc[id] = h; el.innerHTML = h; }
+function setTxt(id, v) { v = String(v); if (_dc[id] === v) return; const el = $(id); if (!el) { console.warn('setTxt: #' + id + ' 缺失'); return; } _dc[id] = v; el.textContent = v; }
+function setBoxFlip(id, on) {
+  const box = $(id);
+  if (!box || !box.querySelector) return;
+    if (!box.closest('.page.on')) return;
+  if (box.dataset.on === String(on)) return;
+  box.dataset.on = String(on);
+    const inp = box.querySelector('input[type=range]');
+  const wrap = inp && inp.closest('.sld');
+  boxAnim(box, on, {inp, wrap});
+}
+function setChk(id, on) {
+  const el = $(id);
+  if (!el || el.checked === on) return;
+  el.checked = on;
+}
+const f10 = v => v === null || v === undefined || String(v).trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v) / 10;
+const fmtT = v => v === null ? '--' : v.toFixed(1);
+const numOr = (raw, def) => { const n = parseInt(raw, 10); return Number.isFinite(n) ? n : def; };
+function tClass(t) { return t === null ? '' : t < 32 ? 'c-cold' : t < 42 ? '' : t < 45 ? 'c-warm' : 'c-hot'; }
+
+const dragging = {};
+const sliderIds = {fcc:'fccV',ptb:'ptbV',pdmF:'pdmFV',cap:'capV',floor:'floorV',fixed:'fixedV',swm:'swmV',tgtOn:'tgtOnV',tgtOff:'tgtOffV',scTui:'scTuiV',appT:'appTv'};
+const sliderApply = {
+  fcc: v => setParam('force_fcc', v),
+  ptb: v => setParam('pdm_tune_boost', v),
+  pdmF: v => setParam('pdm_fcc_force', v > 0 ? v : 17300),   cap: v => setParam('temp_cap', v / 10),
+  floor: v => setParam('temp_floor', v / 10),
+  fixed: v => setParam('temp_fixed', v / 10),
+  swm: v => setParam('pdm_swcv_max', v),
+  tgtOn: v => setParam('tgt_on', v / 10),
+  tgtOff: v => setParam('tgt_off', v / 10),
+  scTui: v => setParam('sc_tuisoc', v),
+};
+const sliderLabel = {
+  fcc:  v => v > 0 ? v + '<small>mA</small>' : '默认<small>17300mA</small>',
+  ptb:  v => v + '×',
+  pdmF: v => v > 0 ? v + '<small>mA</small>' : '默认<small>17300mA</small>',
+  cap:  v => v > 0 ? (v / 10).toFixed(1) + '<small>°C</small>' : '关',    floor:v => v > 0 ? (v / 10).toFixed(1) + '°C' : '关',
+  fixed:v => (v / 10).toFixed(1) + '<small>°C</small>',
+  swm:  v => v + '<small>mV</small>',
+  tgtOn:  v => Math.round(v / 10) + '<small>°C</small>',
+  tgtOff: v => Math.round(v / 10) + '<small>°C</small>',
+  scTui: v => v + '<small>%</small>',
+  appT:  v => (v / 10).toFixed(1) + '<small>°C</small>',
+};
+document.querySelectorAll('.boxAnim').forEach(box => {
+  if (box.querySelector(':scope > .boxWrap')) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'boxWrap';
+  while (box.firstChild) wrap.appendChild(box.firstChild);
+  box.appendChild(wrap);
+});
+
+document.querySelectorAll('input[type=range]').forEach(el => {
+  const wrap = document.createElement('div');
+  wrap.className = 'sld';
+  el.parentNode.insertBefore(wrap, el);
+  wrap.appendChild(el);
+  wrap.insertAdjacentHTML('beforeend',
+    '<div class="sld-v"><div class="sld-t"></div><div class="sld-f"></div><div class="sld-k"></div></div>');
+});
+document.querySelectorAll('input[type=range]').forEach(el => {
+  paintSlider(el);
+  const labSpan = el.closest('.fld') && el.closest('.fld').querySelector('.lab span');
+  if (labSpan) el.setAttribute('aria-label', labSpan.textContent);
+  el.addEventListener('pointerdown', e => {
+    dragging[el.id] = true;
+    const sl = el.closest('.sld');
+    sl.classList.add('on', 'dragging');
+    if (el.setPointerCapture) el.setPointerCapture(e.pointerId);
+  });
+  let rafPending = 0;
+  el.addEventListener('input', () => {
+    dragging[el.id] = true;
+        if (rafPending) return;
+    rafPending = requestAnimationFrame(() => {
+      rafPending = 0;
+      paintSlider(el);
+      const lab = sliderLabel[el.id];
+      if (lab) {
+        const vid = sliderIds[el.id];
+        _dc[vid] = lab(+el.value);
+        const vel = $(vid);
+        if (vel) vel.innerHTML = _dc[vid];
+      }
+    });
+  });
+  el.addEventListener('pointercancel', () => { dragging[el.id] = false; el.closest('.sld').classList.remove('on', 'dragging'); if (S) render(); });
+  el.addEventListener('lostpointercapture', () => { dragging[el.id] = false; el.closest('.sld').classList.remove('on', 'dragging'); });
+  el.addEventListener('change', async () => {
+    el.closest('.sld').classList.remove('on', 'dragging');
+    const fn = sliderApply[el.id];
+    if (!fn) { dragging[el.id] = false; return; }
+        try { await fn(+el.value); }
+    catch (e) { toast('失败: ' + (e.message || e), true); }
+    finally { dragging[el.id] = false; }
+  });
+});
+
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(es => {
+    for (const e of es) { const el = e.target.querySelector('input'); if (el && e.target.clientWidth) paintSlider(el); }
+  });
+  document.querySelectorAll('.sld').forEach(w => ro.observe(w));
+}
+
+let tempModeSel = null, tempModePending = 0;
+function segSlide(i) {
+  const seg = $('tseg');
+  if (seg && seg.style && seg.style.setProperty) seg.style.setProperty('--i', String(i));
+}
+function segIndex(v) {
+  const btns = document.querySelectorAll('#tseg button');
+  for (let k = 0; k < btns.length; k++) if (btns[k].dataset.v === String(v)) return k;
+  return 0;
+}
+document.querySelectorAll('#tseg button').forEach(b =>
+  b.addEventListener('click', async () => {
+    if (b.blur) b.blur();       tempModePending++;
+    $('tseg').setAttribute('aria-busy', 'true');
+    tempModeSel = b.dataset.v;
+    document.querySelectorAll('#tseg button').forEach(x => x.classList.toggle('on', x === b));
+    segSlide(segIndex(b.dataset.v));
+    $('fCap').style.display = b.dataset.v === '1' ? '' : 'none';
+    $('fFloor').style.display = b.dataset.v === '1' ? '' : 'none';
+    $('fFixed').style.display = b.dataset.v === '2' ? '' : 'none';
+    try { await setParam('temp_mode', b.dataset.v); toast('已应用'); }
+    catch (e) { toast('失败: ' + (e.message || e), true); }
+    finally {
+      if (--tempModePending === 0) { tempModeSel = null; delete _dc.tm; $('tseg').setAttribute('aria-busy', 'false'); void refresh(true); }
+    }
+  }));
+
+async function tg(key, on) {
+  try { await setParam(key, on ? 1 : 0); toast('已应用'); }
+  catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+function boxAnim(box, on, opts) {
+      box.querySelectorAll('input[type=range]').forEach(el => { el.disabled = !on; });
+  const inp = opts && opts.inp, wrap = opts && opts.wrap;
+  if (wrap) wrap.classList.toggle('off', !on);
+  box.dataset.on = String(on);
+  clearTimeout(box._clTimer);
+    if (box.classList.contains('open') !== !!on) void box.offsetHeight;
+  box.classList.toggle('open', !!on);
+    box._animUntil = Date.now() + 380;
+  if (!on) {
+        box._clTimer = setTimeout(() => box.classList.remove('open'), 320);
+  }
+}
+function collapseBox(id, on) {
+    const box = $(id);
+  if (!box || !box.querySelector) return;
+  if (!box.closest('.page.on')) return;
+  const inp = box.querySelector('input[type=range]');
+  const wrap = inp && inp.closest('.sld');
+  boxAnim(box, on, {inp, wrap});
+}
+function scTuiBox(on) {
+    const box = $('scTuiBox'), inp = $('scTui'), wrap = inp.closest('.sld');
+  boxAnim(box, on, {inp, wrap});
+}
+async function tgScTui(on) {
+  scTuiBox(on);
+  try {
+    if (on) { await setParam('sc_tuisoc', +$('scTui').value); }
+    else { await setParam('sc_tuisoc', -1); }
+    toast('已应用');
+  } catch (e) { toast('失败: ' + (e.message || e), true); scTuiBox(!on); }
+}
+let _appAddOpen = false;
+function tgAppAdd() {
+  _appAddOpen = !_appAddOpen;
+  const box = $('appAddBox');
+  const row = $('appAddRow');
+  boxAnim(box, _appAddOpen);
+    if (row && typeof row.scrollIntoView === 'function') {
+    try { row.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+  const arrow = $('appAddArrow');
+  if (arrow) arrow.style.transform = _appAddOpen ? 'rotate(180deg)' : '';
+  if (row) row.setAttribute('aria-expanded', String(_appAddOpen));
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const inp = $('appPkg');
+  if (!inp) return;
+    let pending = 0;
+  const schedule = () => {
+    if (pending) return;
+    pending = setTimeout(() => { pending = 0; ensureInputVisible(inp); }, 60);
+  };
+  ['focus', 'click', 'touchend'].forEach(evt => inp.addEventListener(evt, schedule));
+});
+
+function ensureInputVisible(el) {
+  if (!el) return;
+    let elDocTop = 0, node = el;
+  while (node) { elDocTop += node.offsetTop; node = node.offsetParent; }
+    const target = Math.max(0, elDocTop - (window.innerHeight || 800) * 0.4);
+  const scrollY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  if (Math.abs(scrollY - target) > 10) {
+        const t0 = performance.now(), DUR = 240, start = scrollY, dy = target - start;
+    const tick = t => {
+      const k = Math.min(1, (t - t0) / DUR);
+      const e = 1 - (1 - k) * (1 - k);
+      window.scrollTo(0, start + dy * e);
+      if (k < 1 && typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(tick);
+    else window.scrollTo(0, target);
+  }
+}
+function renderApps() {
+  let rules = [];
+  const raw = String(S.app_rules || '');
+  if (raw) {
+    rules = raw.split(',').filter(x => x.indexOf(':') > 0).map(x => {
+      const i = x.indexOf(':');
+      return [x.slice(0, i), x.slice(i + 1)];
+    });
+  }
+  setHTML('appCnt', rules.length + '<small>条</small>');
+  const signature = JSON.stringify(rules);
+  if (_dc.appList === signature) return;
+  _dc.appList = signature;
+  const list = $('appList');
+  if (!list) return;
+  list.replaceChildren();
+  for (const [pkg, temperature] of rules) {
+    const row = document.createElement('div'); row.className = 'row';
+    const tx = document.createElement('div'); tx.className = 'tx';
+    const name = document.createElement('div'); name.className = 'n';
+    name.style.cssText = 'font-size:12.5px;word-break:break-all';
+    name.textContent = pkg;
+    const detail = document.createElement('div'); detail.className = 'd';
+    detail.textContent = temperature + '°C';
+    tx.append(name, detail);
+    const button = document.createElement('button'); button.className = 'btn';
+    button.style.cssText = 'width:auto;margin:0 0 0 10px;padding:6px 14px;font-size:12px';
+    button.textContent = '删';
+    button.disabled = !validPackage(pkg) || _lastEnabled === false;
+    button.dataset.invalid = String(!validPackage(pkg));
+    button.addEventListener('click', () => delApp(pkg));
+    row.append(tx, button); list.append(row);
+  }
+}
+async function delApp(pkg) {
+  try { await setParam('app_temp', pkg, 0); toast('已删除 ' + pkg); }
+  catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+async function addApp() {
+  const pkg = $('appPkg').value.trim();
+  if (!validPackage(pkg)) { toast('包名格式不对', true); return; }
+  const t = (+$('appT').value) / 10;
+  try { await setParam('app_temp', pkg, t); toast('已添加 ' + pkg + ' → ' + t.toFixed(1) + '°C'); $('appPkg').value = ''; }
+  catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+
+async function tgGate(on) {
+  collapseBox('gateBox', on);
+    await new Promise(r => requestAnimationFrame(r));
+  try {
+        if (on) {
+      await setBatch(['pdm_fcc_target', (+$('tgtOn').value) / 10], ['pdm_fcc_force', 17300]);
+    } else {
+      await setBatch(['pdm_fcc_target', 0], ['pdm_fcc_force', 0]);
+    }
+    toast('已应用');
+  } catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+async function tgSwcv(on) {
+  collapseBox('swmBox', on);
+  await new Promise(r => requestAnimationFrame(r));    try {
+        if (on) {
+      await setBatch(['pdm_swcv_guard', 1], ['ov_w0', 4580], ['ov_guard', 1]);
+    } else {
+      await setParam('pdm_swcv_guard', 0);
+    }
+    toast('已应用');
+  } catch (e) {
+        toast('失败: ' + (e.message || e), true);
+  }
+}
+
+async function tgCyc(on) {
+  try {
+    await setParam('fake_cycle', on ? 5 : -1);
+    toast('已应用');
+  } catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+async function tgPd(on) {
+  try { await setParam('pps_auto', on ? 'true' : 'false'); toast('已应用'); }
+  catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+async function tg21v(on) {
+  try { await setParam('allow_21v', on ? '1' : '0'); toast('已应用，下次插枪生效'); }
+  catch (e) { toast('失败: ' + (e.message || e), true); }
+}
+
+const MONET_KEY = 'chgctl.monet';
+const WP_FILE = '/data/system/users/0/blurwallpaper';
+const MONET_DEFAULT = { h: 217, s: 0.91 };               const MONET_VARS = ['--acc', '--accd', '--tag', '--tagtx', '--accbg', '--cold', '--selbg', '--btnshadow'];
+const MONET_OK = typeof Image !== 'undefined' && typeof localStorage !== 'undefined';
+
+function monetLoad() {
+  try { return JSON.parse(localStorage.getItem(MONET_KEY)) || {}; } catch (e) { return {}; }
+}
+function monetSave(m) {
+  try { localStorage.setItem(MONET_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function hslCss(h, s, l, a) {
+  h = ((Math.round(h) % 360) + 360) % 360;
+  return a === undefined ? 'hsl(' + h + ' ' + Math.round(s * 100) + '% ' + Math.round(l * 100) + '%)'
+    : 'hsla(' + h + ',' + Math.round(s * 100) + '%,' + Math.round(l * 100) + '%,' + a + ')';
+}
+function derivePalette(seed, dark) {
+  const h = ((seed.h % 360) + 360) % 360;
+  const s = Math.min(Math.max(seed.s, 0.55), 0.95);
+  return dark ? {
+    '--acc': hslCss(h, s, 0.64), '--accd': hslCss(h, s, 0.54),
+    '--tag': hslCss(h, 0.55, 0.16), '--tagtx': hslCss(h, 0.92, 0.71),
+    '--accbg': hslCss(h, 0.45, 0.17, 0.6),
+    '--cold': hslCss(h, Math.min(s, 0.85), 0.68),
+    '--selbg': hslCss(h, s, 0.64, 0.18), '--btnshadow': hslCss(h, s, 0.64, 0.3)
+  } : {
+    '--acc': hslCss(h, s, 0.56), '--accd': hslCss(h, s, 0.48),
+    '--tag': hslCss(h, 0.72, 0.94), '--tagtx': hslCss(h, s, 0.48),
+    '--accbg': hslCss(h, 0.78, 0.95, 0.6),
+    '--cold': hslCss(h, Math.min(s, 0.75), 0.55),
+    '--selbg': hslCss(h, s, 0.56, 0.18), '--btnshadow': hslCss(h, s, 0.56, 0.3)
+  };
+}
+function hslToHex(h, s, l) {
+  s = Math.min(Math.max(s, 0), 1); l = Math.min(Math.max(l, 0), 1);
+  const c = (1 - Math.abs(2 * l - 1)) * s, hp = ((h % 360) + 360) % 360 / 60, x = c * (1 - Math.abs(hp % 2 - 1));
+  let r, g, b;
+  if (hp < 1) { r = c; g = x; b = 0; } else if (hp < 2) { r = x; g = c; b = 0; }
+  else if (hp < 3) { r = 0; g = c; b = x; } else if (hp < 4) { r = 0; g = x; b = c; }
+  else if (hp < 5) { r = x; g = 0; b = c; } else { r = c; g = 0; b = x; }
+  const m = l - c / 2;
+  const hx = v => ('0' + Math.round((v + m) * 255).toString(16)).slice(-2);
+  return '#' + hx(r) + hx(g) + hx(b);
+}
+function monetDarkNow() {
+  return typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)').matches : false;
+}
+function applyMonetPalette(seed) {
+  const el = document.documentElement;
+  if (!el || !el.style) return;
+  if (!seed) { MONET_VARS.forEach(v => el.style.removeProperty(v)); return; }
+  const p = derivePalette(seed, monetDarkNow());
+  MONET_VARS.forEach(v => el.style.setProperty(v, p[v]));
+}
+function updateMonetUI(m) {
+  setChk('swMonet', !!m.on);
+  setTxt('dMonet', !m.on ? '关闭后使用默认蓝色主题，开启后自动读取壁纸主色生成主题色' :
+    m.seed ? '已开启 · 壁纸主色 ' + hslToHex(m.seed.h, Math.min(Math.max(m.seed.s, 0.55), 0.95), 0.56) :
+    '已开启 · 等待首次取色');
+}
+async function monetAuto() {
+  const m = monetLoad();
+  updateMonetUI(m);
+  if (!m.on) { applyMonetPalette(null); return; }
+  applyMonetPalette(m.seed || MONET_DEFAULT);
+  if (!MONET_OK) return;
+  const st = await exec('stat -c %Y ' + WP_FILE);
+  if (st.errno !== 0 || !st.stdout) return;
+  const mtime = String(st.stdout).trim();
+  if (mtime === m.mtime) return;                            try {
+    const seed = await monetExtract();
+    const m2 = monetLoad(); m2.seed = seed; m2.mtime = mtime; monetSave(m2);
+    applyMonetPalette(seed);
+    updateMonetUI(m2);
+  } catch (e) {  }
+}
+async function tgMonet(on) {
+  const m = monetLoad();
+  m.on = !!on; monetSave(m);
+  if (on) await monetAuto();
+  else { applyMonetPalette(null); updateMonetUI(m); }
+}
+async function monetExtract() {
+    const r = await exec('base64 -w0 ' + WP_FILE + ' 2>/dev/null || base64 ' + WP_FILE);
+  if (r.errno !== 0 || !r.stdout) throw new Error('读取失败');
+  let b64 = String(r.stdout);
+  b64 = b64.indexOf('\n') < 0 ? b64.trim() : b64.replace(/\s/g, '');
+  const mime = b64.startsWith('UklGR') ? 'image/webp' : b64.startsWith('/9j/') ? 'image/jpeg' : 'image/png';
+  const img = new Image();
+  img.src = 'data:' + mime + ';base64,' + b64;
+  await (img.decode ? img.decode() : new Promise((ok, bad) => { img.onload = ok; img.onerror = bad; }));
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, 64, 64);
+  const d = ctx.getImageData(0, 0, 64, 64).data;
+  const bins = new Array(24).fill(0), sSum = new Array(24).fill(0), cnt = new Array(24).fill(0);
+  for (let i = 0; i < d.length; i += 4) {
+    const h = rgbHue(d[i], d[i + 1], d[i + 2]), s = rgbSat(d[i], d[i + 1], d[i + 2]);
+    const l = (d[i] + d[i + 1] + d[i + 2]) / (3 * 255);
+    if (s < 0.16 || l < 0.1 || l > 0.92) continue;            const w = s * ((l < 0.25 || l > 0.8) ? 0.35 : 1);         const b = Math.floor(h / 15) % 24;
+    bins[b] += w; sSum[b] += s; cnt[b]++;
+  }
+  let best = -1, bw = 0;
+  for (let b = 0; b < 24; b++) if (bins[b] > bw) { bw = bins[b]; best = b; }
+  if (best < 0 || cnt[best] < 24) throw new Error('壁纸无主色');    return { h: best * 15 + 7.5, s: Math.min(0.95, Math.max(0.5, (sSum[best] / cnt[best]) * 1.15)) };
+}
+function rgbHue(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  if (mx === mn) return 0;
+  const d = mx - mn;
+  let h;
+  if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+  return ((h * 60) + 360) % 360;
+}
+function rgbSat(r, g, b) {
+  const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255;
+  if (mx === mn) return 0;
+  return (mx - mn) / (1 - Math.abs(mx + mn - 1));
+}
+if (MONET_OK && typeof matchMedia === 'function') {
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    const m = monetLoad();
+    if (m.on) applyMonetPalette(m.seed || MONET_DEFAULT);
+  }); } catch (e) {}
+}
+
+let S = null;
+function renderLive() {
+  if (!S) return;
+  const raw = f10(S.raw_temp);
+  const t = raw ?? f10(S.temp_bat) ?? f10(S.temp_bms);
+  const soc = parseInt(S.soc) || 0;
+  const cur = parseInt(S.current) || 0;
+  const volt = (parseInt(S.voltage) || 0) / 1000000;
+  const iA = Math.abs(cur) / 1000000;
+  const w = iA * volt;
+  const chg = /Charg|Full/.test(String(S.chg_status));
+
+  setTxt('tempSource', raw === null ? '上报温度 · 非真实采样' : '真实电池温度');
+    setTxt('hSub', S.device_os || '--');
+  setHTML('hTag', S.loaded === 'yes' ? (chg ? '⚡ ' + w.toFixed(0) + 'W' : '运行中') : '未加载');
+  const hTag = $('hTag');
+  if (hTag) hTag.className = 'mtag' + (S.loaded === 'yes' ? '' : ' err');
+
+  setHTML('wV', (chg ? w.toFixed(1) : '--') + '<small>W</small>');
+  setHTML('iV', fmtUA(cur));
+  setHTML('vV', volt.toFixed(2) + '<small>V</small>');
+  setHTML('tV', fmtT(t) + '<small>°C</small>');
+  const tVel = $('tV');
+  if (tVel) tVel.className = 'v ' + tClass(t);
+  setHTML('sV', soc + '<small>%</small>');
+  setTxt('kTemp', (raw === null ? '真实未知' : fmtT(raw) + '°C') + ' · 上报 ' + fmtT(f10(S.out_temp) ?? f10(S.temp_bat) ?? f10(S.temp_bms)) + '°C');
+  setTxt('kSoh', (S.soh || '-') + ' · 健康 ' + ((S.health && S.health !== '-') ? S.health + '%' : '--'));
+  setTxt('kCap', (S.rm_mah || '-') + ' / ' + (S.fcc_mah || '-') + ' mAh');
+  setTxt('kDcir', S.dcir !== '-' ? S.dcir + ' mΩ' : '-');
+  setTxt('kTrw', S.temp_rw || '0'); setTxt('kCrw', S.cycle_rw || '0');
+  setTxt('kTig', S.thermal_rw || '0'); setTxt('kTap', S.taper_nulled || '0');
+    setTxt('kCyc', S.raw_cycle === '-' ? '--'
+    : (S.fake_cycle === '-1' ? S.raw_cycle + '（未伪装）' : S.raw_cycle + ' → ' + S.fake_cycle));
+}
+
+function render() {
+  if (!S) return;
+  renderLive();            if (mutationPending) return;   
+    const flat = S.flatten === '1', tap = S.pdm_taper === '1';
+  setChk('swFlat', flat); setChk('swTap', tap);
+  setTxt('dFlat', flat ? '全电压段最大 FCC' : '按原厂阶梯表');
+  setTxt('dTap', tap ? '已禁用：直充不降速' : '按电压 taper 降流');
+  const fccV = parseInt(S.force_fcc) || 0;
+  setSlider('fcc', fccV);
+  setHTML('fccV', fccV > 22000 ? fccV + '<small>mA · 超CCC</small>' : fccV > 0 ? fccV + '<small>mA</small>' : '默认<small>17300mA</small>');
+  setSlider('ptb', parseInt(S.pdm_tune_boost) || 1); setHTML('ptbV', (parseInt(S.pdm_tune_boost) || 1) + '×');
+  const scap = String(S.step_captured || '');
+  setTxt('nStep', '阶梯表 ' + (S.step_table && S.step_table !== '-' ? S.step_table : '-') +
+    (S.step_applied === '1' ? '（已生效）' : (scap.indexOf('no') === 0 ? '（待捕获）' : '')));
+
+  const pft = parseInt(S.pdm_fcc_target) || 0;
+  setChk('swGate', pft > 0);
+  setBoxFlip('gateBox', pft > 0);
+    const pff = parseInt(S.pdm_fcc_force) || 0;
+  setTxt('dGate', pft > 0 ? '当前目标 ' + (pft / 10).toFixed(1) + '°C'
+    : (pff === 0 || pff === 17300 ? '温控闭环已关闭' : '电流上限 ' + pff + 'mA 保流中'));
+  setSlider('tgtOn', (parseFloat(S.tgt_on) || 45) * 10);
+  setHTML('tgtOnV', Math.round(parseFloat(S.tgt_on) || 45) + '<small>°C</small>');
+  setSlider('tgtOff', (parseFloat(S.tgt_off) || 48) * 10);
+  setHTML('tgtOffV', Math.round(parseFloat(S.tgt_off) || 48) + '<small>°C</small>');
+  renderApps();
+    const pfEl = $('pdmF');
+  if (pff === 17300 || pff === 0) {
+    if (pfEl && ![0, 17300].includes(Number(pfEl.value))) setSlider('pdmF', 0);
+  } else {
+    setSlider('pdmF', pff);
+  }
+  const pfPos = pfEl ? Number(pfEl.value) : pff;
+    setHTML('pdmFV', pff > 22000 ? pff + '<small>mA · 超CCC</small>' :
+    pff === 17300 ? (pfPos === 17300 ? pff + '<small>mA</small>' : '默认<small>17300mA</small>') :
+    pff > 0 ? pff + '<small>mA</small>' : '默认<small>17300mA</small>');
+  setChk('swSwcv', S.pdm_swcv_guard === '1');
+  setBoxFlip('swmBox', S.pdm_swcv_guard === '1');
+  setSlider('swm', parseInt(S.pdm_swcv_max) || 4450);
+  setHTML('swmV', (parseInt(S.pdm_swcv_max) || 4450) + '<small>mV</small>');
+
+  const scCfg = parseInt(S.sc_tuisoc_cfg);
+  const scNode = parseInt(S.sc_tuisoc);
+  const scOn = scCfg >= 80;
+  setChk('swScTui', scOn);
+  setSlider('scTui', scNode >= 80 ? scNode : 80);
+  setHTML('scTuiV', (scNode >= 80 ? scNode : 80) + '<small>%</small>');
+  setTxt('dScTui', scOn ? '开：电量达 ' + (scNode >= 80 ? scNode : scCfg) + '% 后缓充' : '关');
+  const box = $('scTuiBox'), inp = $('scTui');
+  if (box && box.dataset.on !== String(scOn)) boxAnim(box, scOn, {inp, wrap: inp.closest('.sld')});
+
+    const tm = String(S.temp_mode || '0');
+  if (tempModeSel === null && _dc.tm !== tm) {
+    _dc.tm = tm;
+    document.querySelectorAll('#tseg button').forEach(b => b.classList.toggle('on', b.dataset.v === tm));
+    segSlide(segIndex(tm));
+    $('fCap').style.display = tm === '1' ? '' : 'none';
+    $('fFloor').style.display = tm === '1' ? '' : 'none';
+    $('fFixed').style.display = tm === '2' ? '' : 'none';
+  }
+  const capV10 = numOr(S.temp_cap, 420);
+  setSlider('cap', capV10);
+  setHTML('capV', capV10 > 0 ? fmtT(capV10 / 10) + '<small>°C</small>' : '关');
+  const floorV10 = numOr(S.temp_floor, 0);
+  setSlider('floor', floorV10);
+  setHTML('floorV', floorV10 > 0 ? fmtT(floorV10 / 10) + '°C' : '关');
+  const fixedV10 = numOr(S.temp_fixed, 340);
+  setSlider('fixed', fixedV10);
+  setHTML('fixedV', fmtT(fixedV10 / 10) + '<small>°C</small>');
+  setChk('swCOnly', S.charge_only === '1');
+  const cOnlyRow = $('swCOnly') && $('swCOnly').closest('.row');
+  if (cOnlyRow) cOnlyRow.style.display = (parseInt(S.temp_mode) || 0) > 0 ? '' : 'none';
+
+  const fcyc = parseInt(S.fake_cycle);
+  setChk('swCyc', fcyc >= 0);
+  setTxt('dCyc', fcyc >= 0 ? '伪装为 ' + fcyc + ' 次循环' : '已关闭');
+
+  setChk('swTign', S.thermal_ignore === '1');
+  setChk('swPd', S.pps_auto === 'true');
+  setChk('sw21v', S.allow_21v === '1');
+}
+function fmtUA(v) {
+  const n = parseInt(v); if (isNaN(n)) return '--';
+  const a = Math.abs(n);
+  if (a >= 1000000) return (n / 1000000).toFixed(2).replace(/\.?0+$/, '') + '<small>A</small>';
+  if (a >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + '<small>mA</small>';
+  return n + '<small>µA</small>';
+}
+
+let timer = null, refreshBusy = false, errShown = false, refreshFlight = null, refreshAgain = false;
+function refresh(force = false) {
+  if (refreshBusy) {
+    if (force === true) refreshAgain = true;
+    return refreshFlight;
+  }
+  refreshBusy = true; syncing = true; syncStatus();
+  refreshFlight = (async () => {
+    do {
+      refreshAgain = false;
+      await refreshOnce();
+    } while (refreshAgain && !mutationPending);
+  })().finally(() => { refreshBusy = false; syncing = false; syncStatus(); schedule(); });
+  return refreshFlight;
+}
+async function refreshOnce() {
+  const version = mutationVersion;
+  const startedPending = mutationPending;
+  try {
+    const out = await run('get');
+    const j = JSON.parse(out.split('\n').filter(l => l.trim().startsWith('{')).pop());
+    if (!j || Array.isArray(j) || typeof j !== 'object' || !['yes', 'no'].includes(j.loaded)) throw new Error('状态数据格式不正确');
+    if (version !== mutationVersion || startedPending || mutationPending) return;
+    S = j; render();
+    if (!syncError.startsWith('修改失败：')) syncError = '';
+    errShown = false;
+  } catch (e) {
+    if (version !== mutationVersion || mutationPending) return;
+    syncError = (S ? '刷新失败，显示上次数据：' : '读取失败：') + (e.message || e);
+    if (!S) { setTxt('hSub', '尚未取得设备状态'); setTxt('hTag', '未连接'); const hTag = $('hTag'); if (hTag) hTag.className = 'mtag err'; }
+    if (!errShown) { errShown = true; toast(String(e.message || e).slice(0, 60), true); }
+  }
+}
+function schedule() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  if (document.hidden) return;
+  const chg = S ? /Charg|Full/.test(String(S.chg_status)) : false;
+  timer = setTimeout(() => refresh(), chg ? 3000 : 8000);
+}
+let pinchDist = 0;
+document.addEventListener('touchstart', e => {
+  if (e.touches.length === 2) pinchDist = Math.hypot(
+    e.touches[0].clientX - e.touches[1].clientX,
+    e.touches[0].clientY - e.touches[1].clientY);
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && pinchDist) { e.preventDefault(); }
+}, { passive: false });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (timer) { clearTimeout(timer); timer = null; } }
+  else { errShown = false; refresh(); }
+});
+refresh();
+monetAuto();
+</script>
+</body>
+</html>

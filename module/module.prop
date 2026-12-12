@@ -1,0 +1,7 @@
+id=chgctl
+name=ChgCtl - K60U
+version=v1.34
+versionCode=261212
+author=Asphyxia
+description=仅适用于 Redmi K60 Ultra HyperOS 3.0.305，模块提供：电池温度伪装 / 充电循环伪装 / 去除阶梯充电 / 软恒压调节 / 电流控制 / PPS快充 / 温控拦截 / 充电策略调整，WebUI 可视化控制
+updateJson=https://raw.githubusercontent.com/Asphyxia-QAQ/chgctl-k60u/main/update.json

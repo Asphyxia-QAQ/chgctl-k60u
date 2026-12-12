@@ -1,0 +1,6 @@
+{
+  "version": "v1.34",
+  "versionCode": 261212,
+  "zipUrl": "https://github.com/Asphyxia-QAQ/chgctl-k60u/releases/download/v1.34/chgctl-k60u-v1.34.zip",
+  "changelog": "电流控制重写：修复电流控制导致的几处bug；优化电流调控精准度，减少波动"
+}

@@ -1,0 +1,59 @@
+# ChgCtl 配置文件
+
+[temperature]
+# 温度伪装模式：0=关闭 1=钳制 2=恒定
+mode = 0
+# 钳制上限（°C），超过才伪装
+clamp_max = 42.0
+# 钳制下限（°C），0 = 禁用
+clamp_min = 0.0
+# 恒定模式显示值（°C）
+fixed = 30.0
+# 仅充电时伪装，拔充电器还原
+charge_only = false
+
+[cycle]
+# 循环数伪装，-1 = 关闭
+fake = -1
+
+[step_charge]
+# 阶梯表拉平到 force_fcc
+flatten = false
+# 拉平目标 FCC（mA）：0 = 默认档 17300，22000 = CCC 上限
+force_fcc = 0
+# 禁用直充 taper 降流（恒流直充）
+pdm_taper_off = false
+# 电流上限（mA）：0 = 默认档 17300；温控开 = 闭环天花板（只降不抬），温控关 = 顶满保流
+pdm_fcc_force = 0
+# 启动加速倍率：1 = 原厂，4 = 推荐
+pdm_tune_boost = 1
+# 温控闭环目标（0.1°C，450 = 45°C；0 = 关闭）
+pdm_fcc_target = 0
+# 充电退出 SOC（原厂 80），-1 = 不改
+sc_tuisoc = -1
+
+[thermal_loop]
+# 亮屏 / 息屏温控目标（°C）
+tgt_on = 45.0
+tgt_off = 48.0
+# 禁止 sw_cv 因温度降档（锯齿修复）
+pdm_swcv_guard = false
+# 软恒压钉值（mV）：4450 = 原厂，4500 = 压榨（自动联动过压豁免）
+pdm_swcv_max = 4450
+# 满流段过压豁免：报警线基准改写开关（需与 ov_w0 同开）
+ov_guard = false
+# 报警线基准改写值（mV，0 = 关）
+ov_w0 = 0
+# 屏蔽用户态温控限流
+thermal_ignore = false
+
+[pps]
+# 充电时自动置位 PD 认证节点，解锁第三方充电器 PPS 直充
+pps_auto = false
+
+[debug]
+verbose = false
+
+# 亮屏时命中前台包名则用其温度：app.<包名> = °C，0 = 删除
+[app_temps]
+# app.com.tencent.mobileqq = 38

@@ -1,0 +1,27 @@
+### KernelSU ###
+sysfs
+proc
+dev
+system
+vendor
+product
+.booting
+.updated
+### Android ###
+.idea
+*.iml
+.gradle
+local.properties
+### Build artifacts ###
+*.o
+*.cmd
+*.mod
+*.symvers
+*.order
+.tmp_versions
+rust/target
+### Archives ###
+*.zip
+### Runtime state ###
+guard.status
+*.log

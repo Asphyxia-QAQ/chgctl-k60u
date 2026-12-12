@@ -1,0 +1,2 @@
+obj-m := chgctl.o
+ccflags-y += -DCONFIG_CFI_CLANG -DCONFIG_CFI_CLANG_SHADOW

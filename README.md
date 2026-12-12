@@ -41,4 +41,4 @@ cat /proc/chgctl        # 期望 fcc_hook=1 ov_hook=1
 
 ## License
 
-MIT
+GPL-3.0
